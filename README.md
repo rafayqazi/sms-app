@@ -26,17 +26,43 @@ responsive dashboard and runs on Flutter-supported platforms.
 - **School assistant:** answers basic questions from the included sample
   attendance, student, teacher, and fee records.
 
-The demo has working navigation, searchable module lists, a student admission
-form, attendance toggles, fee status actions, and assistant queries. On Android
-and iOS, student admission details and attendance are stored in an app-private
-SQLite database. The database is not directly visible in the phone's File
-Manager and is removed when the app is uninstalled. Other school modules remain
+The demo has working navigation, searchable module lists, a student register
+with edit, confirmed delete, and class promotion actions, attendance toggles,
+fee status actions, and assistant queries. Promotion follows Kachi through Ten,
+then moves students into Alumni. On Android, student admission details and
+attendance use Cloud Firestore. iOS continues to use app-private SQLite, and
+web continues to use in-memory sample data. Other school modules remain
 demonstration workflows and are not yet persisted.
+
+The Android app is configured for Firebase project
+`gen-lang-client-0743848493`; its Firestore database is in `asia-south1`
+(Mumbai). Android has a separate Firebase Email/Password admin sign-in; the
+`admin` / `admin` demo login does not authenticate to Firebase. Create the
+admin account in Firebase Authentication, then create an `admins` document
+whose document ID is that user's Firebase UID. Deploy the checked-in
+`firestore.rules` with:
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+Only allowlisted admins can read, write, or delete student records. Rules must
+be deployed and the admin UID document configured before cloud CRUD will work.
+Do not use public rules or store real student records before the admin account
+and rules are configured. To configure a different Firebase project, install
+the FlutterFire CLI and run:
+
+```bash
+flutterfire configure --project=YOUR_PROJECT_ID --platforms=android
+```
+
 
 ## Code layout
 
 `lib/main.dart` contains the named `/login` and `/dashboard` routes. Screen
 implementations and their shared UI are split into files under `lib/screens/`.
+See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for the architecture map and data
+flows.
 
 ## Run locally
 
@@ -63,15 +89,16 @@ download `taleemhub-android-apk` from the run's **Artifacts** section. This
 APK uses Flutter's default debug signing for direct device installation; it
 is not signed for Play Store publishing.
 
-The Android app requests no runtime permissions: its SQLite data stays in
-app-private storage and it does not use device hardware or network access.
+The Android app requests no runtime permissions. Student and attendance
+records are sent to Cloud Firestore over the network.
 
 ## Production requirements
 
 This project is currently a UI prototype with sample data, not a production
-school ERP. Local SQLite storage currently covers student records and student
-attendance only. It has no real authentication, role enforcement, file uploads,
-print/export service, encrypted backup, or restore implementation. The sign-in
-credentials and role selector are for the demo only. Do not enter real student
-or staff data. Those capabilities require additional security and
-platform-specific integrations before deployment.
+school ERP. Android Cloud Firestore and iOS SQLite currently cover student
+records and student attendance only. Firebase Authentication is limited to the
+Android admin sign-in; there is no staff/student role enforcement, file upload,
+print/export service, encrypted backup, or restore implementation. Do not enter
+real student or staff data until the admin account and Firestore rules are
+configured. Those capabilities require additional security and platform-specific
+integrations before deployment.

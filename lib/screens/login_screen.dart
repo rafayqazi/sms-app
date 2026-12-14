@@ -3,9 +3,10 @@ part of '../main.dart';
 enum LoginRole { parent, student, teacher, admin }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.onLogin});
+  const LoginPage({super.key, required this.onLogin, this.onFirebaseLogin});
 
-  final VoidCallback onLogin;
+  final Future<void> Function() onLogin;
+  final Future<void> Function(String email, String password)? onFirebaseLogin;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -16,6 +17,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   LoginRole _selectedRole = LoginRole.admin;
   bool _obscurePassword = true;
+  bool _isSigningIn = false;
   String? _errorMessage;
 
   String get _identifierLabel => switch (_selectedRole) {
@@ -39,13 +41,24 @@ class _LoginPageState extends State<LoginPage> {
     LoginRole.admin => 'Sign in as Admin',
   };
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_selectedRole == LoginRole.admin &&
         (_usernameController.text.trim() == 'admin' ||
             _usernameController.text.trim().toLowerCase() ==
                 'admin@school.edu.pk') &&
         _passwordController.text == 'admin') {
-      widget.onLogin();
+      setState(() {
+        _errorMessage = null;
+        _isSigningIn = true;
+      });
+      try {
+        await widget.onLogin();
+      } on FirebaseAuthException catch (error) {
+        if (!mounted) return;
+        setState(() => _errorMessage = _firebaseErrorMessage(error));
+      } finally {
+        if (mounted) setState(() => _isSigningIn = false);
+      }
       return;
     }
 
@@ -55,6 +68,46 @@ class _LoginPageState extends State<LoginPage> {
           : 'This demo currently supports Admin sign-in only.';
     });
   }
+
+  Future<void> _submitWithFirebase() async {
+    if (_selectedRole != LoginRole.admin) {
+      setState(() {
+        _errorMessage =
+            'Firebase sign-in is available for Admin accounts only.';
+      });
+      return;
+    }
+
+    final signIn = widget.onFirebaseLogin;
+    if (signIn == null) return;
+
+    setState(() {
+      _errorMessage = null;
+      _isSigningIn = true;
+    });
+    try {
+      await signIn(_usernameController.text.trim(), _passwordController.text);
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = _firebaseErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
+    }
+  }
+
+  String _firebaseErrorMessage(FirebaseAuthException error) =>
+      switch (error.code) {
+        'invalid-email' => 'Enter a valid email address.',
+        'invalid-credential' ||
+        'user-not-found' ||
+        'wrong-password' => 'Email or password is incorrect.',
+        'user-disabled' => 'This account has been disabled.',
+        'too-many-requests' => 'Too many attempts. Try again later.',
+        'network-request-failed' => 'Check your internet connection and retry.',
+        'operation-not-allowed' =>
+          'Enable Email/Password sign-in in Firebase Authentication.',
+        _ => 'Firebase sign-in failed: ${error.message ?? error.code}',
+      };
 
   @override
   void dispose() {
@@ -94,31 +147,43 @@ class _LoginPageState extends State<LoginPage> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
-                      vertical: 24,
+                      vertical: 12,
                     ),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: 420,
-                        minHeight: constraints.maxHeight - 48,
+                        minHeight: constraints.maxHeight - 24,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: Builder(
+                        builder: (context) {
+                          final compact = constraints.maxHeight < 860;
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _buildLoginHeader(colorScheme),
-                              const SizedBox(height: 24),
-                              _buildRoleSelector(),
-                              const SizedBox(height: 16),
-                              _buildLoginForm(colorScheme),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildLoginHeader(
+                                    colorScheme,
+                                    compact: compact,
+                                  ),
+                                  SizedBox(height: compact ? 12 : 24),
+                                  _buildRoleSelector(compact: compact),
+                                  SizedBox(height: compact ? 10 : 16),
+                                  _buildLoginForm(
+                                    colorScheme,
+                                    compact: compact,
+                                  ),
+                                ],
+                              ),
+                              if (!compact)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 24),
+                                  child: _buildLoginFooter(),
+                                ),
                             ],
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 24),
-                            child: _buildLoginFooter(),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -144,12 +209,12 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildLoginHeader(ColorScheme colorScheme) {
+  Widget _buildLoginHeader(ColorScheme colorScheme, {required bool compact}) {
     return Column(
       children: [
         Container(
-          width: 68,
-          height: 68,
+          width: compact ? 54 : 68,
+          height: compact ? 54 : 68,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -168,54 +233,71 @@ class _LoginPageState extends State<LoginPage> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(Icons.shield_outlined, size: 42, color: Colors.white),
-              Icon(Icons.menu_book_rounded, size: 21, color: Colors.white),
+              Icon(
+                Icons.shield_outlined,
+                size: compact ? 34 : 42,
+                color: Colors.white,
+              ),
+              Icon(
+                Icons.menu_book_rounded,
+                size: compact ? 18 : 21,
+                color: Colors.white,
+              ),
               Positioned(
-                top: 10,
+                top: compact ? 7 : 10,
                 child: Icon(
                   Icons.circle,
-                  size: 6,
+                  size: compact ? 5 : 6,
                   color: const Color(0xFFFFC45B),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: compact ? 6 : 12),
         Text(
           'TaleemHub',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: const Color(0xFF18254B),
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
-          ),
+          style:
+              (compact
+                      ? Theme.of(context).textTheme.titleLarge
+                      : Theme.of(context).textTheme.headlineMedium)
+                  ?.copyWith(
+                    color: const Color(0xFF18254B),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                  ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: compact ? 2 : 4),
         Text(
           'Sign in to your school portal',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: const Color(0xFF434655)),
+          style:
+              (compact
+                      ? Theme.of(context).textTheme.bodySmall
+                      : Theme.of(context).textTheme.bodyMedium)
+                  ?.copyWith(color: const Color(0xFF434655)),
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF0D8),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0xFFFFD899)),
-          ),
-          child: const Text(
-            'SCHOOL MANAGEMENT PORTAL',
-            style: TextStyle(
-              color: Color(0xFF8A5700),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
+        if (!compact) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0D8),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0xFFFFD899)),
+            ),
+            child: const Text(
+              'SCHOOL MANAGEMENT PORTAL',
+              style: TextStyle(
+                color: Color(0xFF8A5700),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -227,7 +309,7 @@ class _LoginPageState extends State<LoginPage> {
     LoginRole.admin => const Color(0xFF2457D6),
   };
 
-  Widget _buildRoleSelector() {
+  Widget _buildRoleSelector({required bool compact}) {
     const roles = [
       (LoginRole.parent, 'Parent', Icons.family_restroom_rounded),
       (LoginRole.student, 'Student', Icons.school_rounded),
@@ -248,19 +330,24 @@ class _LoginPageState extends State<LoginPage> {
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 3.1,
+          mainAxisSpacing: compact ? 6 : 8,
+          crossAxisSpacing: compact ? 6 : 8,
+          childAspectRatio: compact ? 4.2 : 3.1,
           children: [
             for (final (role, label, icon) in roles)
-              _roleButton(role, label, icon),
+              _roleButton(role, label, icon, compact: compact),
           ],
         ),
       ],
     );
   }
 
-  Widget _roleButton(LoginRole role, String label, IconData icon) {
+  Widget _roleButton(
+    LoginRole role,
+    String label,
+    IconData icon, {
+    required bool compact,
+  }) {
     final selected = _selectedRole == role;
     final roleColor = _roleColor(role);
 
@@ -275,7 +362,7 @@ class _LoginPageState extends State<LoginPage> {
           _errorMessage = null;
         }),
         child: Container(
-          height: 48,
+          height: compact ? 40 : 48,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
@@ -306,7 +393,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildLoginForm(ColorScheme colorScheme) {
+  Widget _buildLoginForm(ColorScheme colorScheme, {required bool compact}) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: const BorderSide(color: Color(0xFFC4C5D7)),
@@ -319,11 +406,14 @@ class _LoginPageState extends State<LoginPage> {
       focusedBorder: border.copyWith(
         borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 14,
+        vertical: compact ? 9 : 13,
+      ),
     );
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(compact ? 14 : 20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -386,7 +476,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: compact ? 8 : 18),
           Text(
             _identifierLabel,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -394,7 +484,7 @@ class _LoginPageState extends State<LoginPage> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: compact ? 3 : 6),
           TextField(
             key: const Key('login-username'),
             controller: _usernameController,
@@ -404,7 +494,7 @@ class _LoginPageState extends State<LoginPage> {
               prefixIcon: const Icon(Icons.badge_outlined, size: 20),
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: compact ? 8 : 16),
           Row(
             children: [
               Expanded(
@@ -431,13 +521,15 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: compact ? 3 : 6),
           TextField(
             key: const Key('login-password'),
             controller: _passwordController,
             obscureText: _obscurePassword,
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
+            onSubmitted: (_) {
+              _submit();
+            },
             decoration: fieldFill.copyWith(
               hintText: 'Enter your password',
               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
@@ -456,10 +548,10 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           if (_errorMessage != null) ...[
-            const SizedBox(height: 14),
+            SizedBox(height: compact ? 8 : 14),
             Container(
               key: const Key('login-error'),
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(compact ? 9 : 12),
               decoration: BoxDecoration(
                 color: const Color(0xFFF3F2FE),
                 border: Border.all(color: const Color(0xFFC4C5D7)),
@@ -479,7 +571,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          SizedBox(height: compact ? 10 : 18),
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -496,11 +588,15 @@ class _LoginPageState extends State<LoginPage> {
             ),
             child: FilledButton.icon(
               key: const Key('login-button'),
-              onPressed: _submit,
+              onPressed: _isSigningIn
+                  ? null
+                  : () {
+                      _submit();
+                    },
               icon: const Icon(Icons.login_rounded, size: 19),
               label: Text(_submitLabel),
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: Size.fromHeight(compact ? 42 : 48),
                 backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
                 shadowColor: Colors.transparent,
@@ -510,12 +606,43 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          if (widget.onFirebaseLogin != null) ...[
+            SizedBox(height: compact ? 5 : 10),
+            Text(
+              'Use your Firebase admin email and password for cloud data.',
+              textAlign: TextAlign.center,
+              style:
+                  (compact
+                          ? Theme.of(context).textTheme.labelSmall
+                          : Theme.of(context).textTheme.bodySmall)
+                      ?.copyWith(color: const Color(0xFF434655)),
+            ),
+            SizedBox(height: compact ? 4 : 8),
+            OutlinedButton.icon(
+              key: const Key('firebase-login-button'),
+              onPressed: _isSigningIn
+                  ? null
+                  : () {
+                      _submitWithFirebase();
+                    },
+              icon: const Icon(Icons.cloud_done_outlined),
+              label: Text(
+                _isSigningIn ? 'Signing in...' : 'Sign in with Firebase',
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size.fromHeight(compact ? 40 : 48),
+              ),
+            ),
+          ],
+          SizedBox(height: compact ? 7 : 12),
           Text(
             'Demo admin login: admin / admin',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: const Color(0xFF434655)),
+            style:
+                (compact
+                        ? Theme.of(context).textTheme.labelSmall
+                        : Theme.of(context).textTheme.bodySmall)
+                    ?.copyWith(color: const Color(0xFF434655)),
           ),
         ],
       ),

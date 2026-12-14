@@ -222,7 +222,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not load local student data: $error')),
+        SnackBar(content: Text('Could not load student data: $error')),
       );
     }
   }
@@ -252,6 +252,16 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
 
   int get _presentCount =>
       _students.where((student) => student.isPresent).length;
+
+  void _replaceStudentAt(int index, StudentRecord student) {
+    setState(() => _students[index] = student);
+  }
+
+  void _removeStudent(String grNumber) {
+    setState(() {
+      _students.removeWhere((student) => student.grNumber == grNumber);
+    });
+  }
 
   String get _sectionTitle => switch (_section) {
     SchoolSection.dashboard => 'Dashboard',
