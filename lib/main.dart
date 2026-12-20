@@ -1,10 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/school_store.dart';
-import 'firebase_options.dart';
 
 part 'screens/login_screen.dart';
 part 'screens/student_admission_screen.dart';
@@ -28,13 +24,7 @@ part 'screens/reports_screen.dart';
 part 'screens/settings_screen.dart';
 part 'screens/assistant_screen.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  }
+void main() {
   runApp(const SchoolApp());
 }
 
@@ -49,7 +39,6 @@ class SchoolApp extends StatefulWidget {
 
 class _SchoolAppState extends State<SchoolApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   late final SchoolStore _store = widget.store ?? createDefaultSchoolStore();
 
   void _navigateToDashboard() {
@@ -91,34 +80,12 @@ class _SchoolAppState extends State<SchoolApp> {
     );
   }
 
-  Future<void> _signInWithDemo() async {
-    if (Firebase.apps.isNotEmpty) {
-      await FirebaseAuth.instance.signOut();
-    }
+  Future<void> _signInWithDemo() {
     _navigateToDashboard();
+    return Future<void>.value();
   }
 
-  Future<void> _signInWithFirebase(String email, String password) async {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-    _navigateToDashboard();
-  }
-
-  Future<void> _logout() async {
-    try {
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseAuth.instance.signOut();
-      }
-    } on FirebaseAuthException catch (error) {
-      _scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Text('Could not sign out: ${error.message ?? error.code}'),
-        ),
-      );
-      return;
-    }
+  void _logout() {
     _navigatorKey.currentState?.pushReplacementNamed('/login');
   }
 
@@ -130,7 +97,6 @@ class _SchoolAppState extends State<SchoolApp> {
       title: 'TaleemHub',
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: seedColor,
@@ -141,12 +107,7 @@ class _SchoolAppState extends State<SchoolApp> {
       ),
       initialRoute: '/login',
       routes: {
-        '/login': (context) => LoginPage(
-          onLogin: _signInWithDemo,
-          onFirebaseLogin: Firebase.apps.isNotEmpty
-              ? _signInWithFirebase
-              : null,
-        ),
+        '/login': (context) => LoginPage(onLogin: _signInWithDemo),
         '/dashboard': (context) => SchoolDashboard(
           store: _store,
           onLogout: () {

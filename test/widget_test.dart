@@ -28,12 +28,12 @@ void main() {
   ) async {
     await tester.pumpWidget(SchoolApp(store: MemorySchoolStore()));
 
-    expect(find.text('TaleemHub'), findsOneWidget);
+    expect(find.text('AR Software Solutions'), findsOneWidget);
     expect(find.byKey(const Key('login-school-code')), findsNothing);
     await tester.tap(find.byKey(const Key('role-student')));
     await tester.pumpAndSettle();
     expect(find.text('GR Number or Email'), findsOneWidget);
-    expect(find.text('Sign in as Student'), findsOneWidget);
+    expect(find.text('Student Portal'), findsOneWidget);
     await tester.tap(find.byKey(const Key('role-admin')));
 
     await tester.enterText(find.byKey(const Key('login-username')), 'wrong');
@@ -66,6 +66,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('login-button')));
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
 
     final transition = tester.widget<FadeTransition>(
       find.byKey(const Key('dashboard-entry-transition')),

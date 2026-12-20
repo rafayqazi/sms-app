@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -112,70 +110,6 @@ class StudentRecord {
     'father_occupation': fatherOccupation,
     'is_present': isPresent ? 1 : 0,
   };
-
-  Map<String, dynamic> toFirestore() => {
-    'gr_number': grNumber,
-    'name': name,
-    'father_name': fatherName,
-    'gender': gender,
-    'date_of_birth': dateOfBirth,
-    'current_class': grade,
-    'section': section,
-    'profile_image': profileImage,
-    'student_status': studentStatus,
-    'semis_code': semisCode,
-    'admission_date': admissionDate,
-    'b_form_no': bFormNo,
-    'religion': religion,
-    'blood_group': bloodGroup,
-    'address': address,
-    'previous_school': previousSchool,
-    'father_cnic': fatherCnic,
-    'father_contact': fatherContact,
-    'mother_name': motherName,
-    'guardian_name': guardianName,
-    'guardian_contact': guardianContact,
-    'father_occupation': fatherOccupation,
-    'is_present': isPresent,
-    'guardian': guardian,
-    'roll_number': rollNumber,
-  };
-
-  factory StudentRecord.fromFirestore(Map<String, dynamic> row) {
-    final name = row['name'] as String? ?? '';
-    final fatherName = row['father_name'] as String? ?? '';
-    final guardianName = row['guardian_name'] as String? ?? '';
-    final grNumber = row['gr_number'] as String? ?? '';
-    return StudentRecord(
-      name: name,
-      grade: row['current_class'] as String? ?? '',
-      rollNumber: row['roll_number'] as String? ?? grNumber,
-      guardian:
-          row['guardian'] as String? ??
-          (guardianName.isNotEmpty ? guardianName : fatherName),
-      grNumber: grNumber,
-      fatherName: fatherName,
-      gender: row['gender'] as String? ?? 'Male',
-      dateOfBirth: row['date_of_birth'] as String? ?? '',
-      section: row['section'] as String? ?? '',
-      profileImage: row['profile_image'] as String? ?? '',
-      studentStatus: row['student_status'] as String? ?? 'Active',
-      semisCode: row['semis_code'] as String? ?? '',
-      admissionDate: row['admission_date'] as String? ?? '',
-      bFormNo: row['b_form_no'] as String? ?? '',
-      religion: row['religion'] as String? ?? '',
-      bloodGroup: row['blood_group'] as String? ?? '',
-      address: row['address'] as String? ?? '',
-      previousSchool: row['previous_school'] as String? ?? '',
-      fatherCnic: row['father_cnic'] as String? ?? '',
-      fatherContact: row['father_contact'] as String? ?? '',
-      motherName: row['mother_name'] as String? ?? '',
-      guardianName: guardianName,
-      guardianContact: row['guardian_contact'] as String? ?? '',
-      fatherOccupation: row['father_occupation'] as String? ?? '',
-      isPresent: row['is_present'] as bool? ?? true,
-    );
-  }
 
   factory StudentRecord.fromDatabaseRow(Map<String, Object?> row) {
     final id = row['id'] as int;
@@ -368,98 +302,7 @@ class SqliteSchoolStore implements SchoolStore {
   }
 }
 
-class FirestoreSchoolStore implements SchoolStore {
-  FirestoreSchoolStore({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
-
-  final FirebaseFirestore _firestore;
-
-  CollectionReference<Map<String, dynamic>> get _students =>
-      _firestore.collection('students');
-
-  DocumentReference<Map<String, dynamic>> _studentRef(String grNumber) {
-    final normalizedGrNumber = grNumber.trim().toLowerCase();
-    if (normalizedGrNumber.isEmpty) {
-      throw ArgumentError.value(grNumber, 'grNumber', 'Must not be empty.');
-    }
-    return _students.doc(Uri.encodeComponent(normalizedGrNumber));
-  }
-
-  @override
-  Future<List<StudentRecord>> loadStudents() async {
-    final snapshot = await _students.orderBy('gr_number').get();
-    return snapshot.docs
-        .map((document) => StudentRecord.fromFirestore(document.data()))
-        .toList();
-  }
-
-  @override
-  Future<void> saveStudents(List<StudentRecord> students) async {
-    if (students.isEmpty) return;
-    final refs = students
-        .map((student) => _studentRef(student.grNumber))
-        .toList();
-    await _firestore.runTransaction((transaction) async {
-      final snapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
-      for (final reference in refs) {
-        snapshots.add(await transaction.get(reference));
-      }
-      for (var index = 0; index < students.length; index++) {
-        if (!snapshots[index].exists) {
-          transaction.set(refs[index], {
-            ...students[index].toFirestore(),
-            'created_at': FieldValue.serverTimestamp(),
-          });
-        }
-      }
-    });
-  }
-
-  @override
-  Future<void> addStudent(StudentRecord student) async {
-    final reference = _studentRef(student.grNumber);
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(reference);
-      if (snapshot.exists) {
-        throw StateError('GR number already exists.');
-      }
-      transaction.set(reference, {
-        ...student.toFirestore(),
-        'created_at': FieldValue.serverTimestamp(),
-      });
-    });
-  }
-
-  @override
-  Future<void> updateStudent(StudentRecord student) async {
-    await _studentRef(student.grNumber).update({
-      ...student.toFirestore(),
-      'updated_at': FieldValue.serverTimestamp(),
-    });
-  }
-
-  @override
-  Future<void> deleteStudent(String grNumber) async {
-    await _studentRef(grNumber).delete();
-  }
-
-  @override
-  Future<void> saveAttendance(String grNumber, bool isPresent) async {
-    await _studentRef(grNumber).update({
-      'is_present': isPresent,
-      'attendance_updated_at': FieldValue.serverTimestamp(),
-    });
-  }
-}
-
 SchoolStore createDefaultSchoolStore() {
-  final supportsFirestore =
-      kIsWeb ||
-      defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS;
-  if (supportsFirestore && Firebase.apps.isNotEmpty) {
-    return FirestoreSchoolStore();
-  }
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS)) {

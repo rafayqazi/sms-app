@@ -11,23 +11,19 @@ changing or verifying the relevant behavior.
 - The app is a single Dart library rooted at `lib/main.dart`. Screen files are
   included with Dart `part` directives rather than imported as independent
   libraries.
-- Android is configured for Firebase project
-  `gen-lang-client-0743848493` and its Cloud Firestore database in `asia-south1`
-  (Mumbai).
-- Android student records and attendance use Firestore. iOS uses local SQLite;
-  web and other platforms use in-memory sample data.
+- Student records and attendance use local SQLite on Android and iOS; web and
+  other platforms use in-memory sample data.
 - Other school modules are mostly demo UI and are not persisted.
 
 ## Source map
 
 ```text
 lib/
-  main.dart                       App bootstrap, theme, routes, auth, parts
-  firebase_options.dart           FlutterFire-generated Android options
+  main.dart                       App bootstrap, theme, routes, parts
   data/
     school_store.dart             Student model, store contract, persistence
   screens/
-    login_screen.dart              Demo and Firebase admin login
+    login_screen.dart              Demo admin login
     school_dashboard.dart          Dashboard state and student/attendance flow
     dashboard_screen.dart          Dashboard overview
     students_screen.dart           Student register UI
@@ -48,43 +44,29 @@ lib/
     school_models.dart              Shared models and module definitions
     shared_components.dart          Reusable screen components
     module_screens.dart             Shared module UI
-android/
-  app/google-services.json          Firebase Android app configuration
-  app/build.gradle.kts              Android and Google Services plugins
-  settings.gradle.kts               Gradle plugin versions
-firebase.json                       FlutterFire mapping and Firestore rules path
-firestore.rules                     Admin-allowlisted Firestore rules
 test/
-  firebase_login_test.dart           Firebase login callback and compact layout
-  school_store_test.dart             Store CRUD and Firestore serialization
+  login_screen_test.dart             Responsive login screen layout
+  school_store_test.dart             Store CRUD
   widget_test.dart                   Navigation and demo workflow tests
 ```
 
 ## App startup, login, and navigation
 
-1. `main()` in `lib/main.dart` initializes Firebase on Android using
-   `DefaultFirebaseOptions`; other platforms retain their existing storage
-   behavior.
+1. `main()` in `lib/main.dart` starts the app without remote service
+   initialization.
 2. `SchoolApp` owns a `SchoolStore`, defines `/login` and `/dashboard`, and
    injects the store into `SchoolDashboard`. Tests can inject
    `MemorySchoolStore`.
-3. `LoginPage` has two distinct paths:
-   - Demo: `admin` / `admin`. This signs out any Firebase user and is only for
-     previewing the UI; it cannot access Firestore under the production rules.
-   - Firebase admin: email/password through Firebase Authentication. This is
-     shown on Android after Firebase initializes. Successful sign-in opens the
-     dashboard; logout signs out of Firebase.
+3. `LoginPage` accepts the demo credentials `admin` / `admin` and opens the
+   dashboard.
 4. Only the Admin role is supported. Parent, Student, and Teacher options are
    demo placeholders.
 
 ## Student and attendance data flow
 
 `SchoolStore` in `lib/data/school_store.dart` is the persistence boundary.
-`createDefaultSchoolStore()` selects:
-
-- `FirestoreSchoolStore` on Android after Firebase initialization.
-- `SqliteSchoolStore` on iOS.
-- `MemorySchoolStore` on web and other platforms.
+`createDefaultSchoolStore()` selects `SqliteSchoolStore` on Android and iOS,
+and `MemorySchoolStore` on web and other platforms.
 
 The admission flow is:
 
@@ -93,41 +75,21 @@ The admission flow is:
 2. The form validates the fields and returns a `StudentRecord`.
 3. `_addStudent()` in `school_dashboard.dart` creates the display roll number
    and calls `SchoolStore.addStudent()`.
-4. On Android, Firestore stores the record in `students`. Its document ID is
-   derived from the lowercased, URI-encoded GR number; duplicate GR numbers are
-   rejected. Errors are shown in a snackbar.
+4. On Android and iOS, SQLite stores student records locally; duplicate GR
+   numbers are rejected. Errors are shown in a snackbar.
 
 The Students page displays a horizontally scrollable table with edit, confirmed
-delete, and promote actions. Edits keep the GR number fixed because it is the
-Firestore document key. Promotion follows Kachi → One → Two → Three → Four →
+delete, and promote actions. Edits keep the GR number fixed as the record key.
+Promotion follows Kachi → One → Two → Three → Four →
 Five → Six → Seven → Eight → Nine → Ten → Alumni; numeric grades such as
 `Grade 8-A` keep their prefix and section suffix. Students moved to Alumni also
-receive `studentStatus: Alumni`. CRUD and promotion use the same `SchoolStore`
-methods on Firestore, SQLite, and memory stores.
+receive `studentStatus: Alumni`. CRUD and promotion use the same `SchoolStore` methods
+on SQLite and memory stores.
 
 At startup, `_loadSavedStudents()` loads stored students. If the selected store
 is empty, the dashboard seeds its built-in sample records. `saveAttendance()`
-updates each student's `is_present` and `attendance_updated_at` fields; it is
-not a per-day attendance history.
-
-## Firebase setup and security
-
-- The Android application ID is currently `com.example.todo_app`.
-- `lib/firebase_options.dart`, `android/app/google-services.json`, and the
-  FlutterFire section in `firebase.json` are generated configuration. If the
-  Firebase project or Android application ID changes, rerun FlutterFire
-  configuration.
-- Enable Email/Password in Firebase Authentication and create an admin user in
-  the Firebase Console. The app does not create accounts.
-- `firestore.rules` permits student reads, creates, updates, and deletes only
-  when `admins/{firebaseUid}` exists. It denies client writes to `admins`.
-  Create that `admins` document manually in the Firebase Console using the
-  admin user's UID as the document ID.
-- Deploy the checked-in rules from the repository root with
-  `firebase deploy --only firestore:rules`. Never replace them with public
-  read/write rules.
-- Firebase Authentication credentials and authorization codes must not be
-  committed or shared in source code.
+updates each student's local `is_present` value; it is not a per-day attendance
+history.
 
 ## Development and verification
 
@@ -138,13 +100,11 @@ flutter analyze
 flutter test
 ```
 
-Android builds additionally require the Android SDK. Firebase configuration
-currently targets Android only; run `flutterfire configure` again before
-enabling Firebase Auth or Firestore on iOS, web, or another platform.
+Android builds additionally require the Android SDK.
 
 ## Keeping this guide current
 
-Whenever routes, screen modules, student fields, storage behavior, Firebase
-configuration, authentication, Firestore rules, or test responsibilities
-change, update the matching sections and source map in this file in the same
-change. Keep `README.md` aligned for user-facing setup instructions.
+Whenever routes, screen modules, student fields, storage behavior, or test
+responsibilities change, update the matching sections and source map in this
+file in the same change. Keep `README.md` aligned for user-facing setup
+instructions.

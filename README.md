@@ -29,33 +29,10 @@ responsive dashboard and runs on Flutter-supported platforms.
 The demo has working navigation, searchable module lists, a student register
 with edit, confirmed delete, and class promotion actions, attendance toggles,
 fee status actions, and assistant queries. Promotion follows Kachi through Ten,
-then moves students into Alumni. On Android, student admission details and
-attendance use Cloud Firestore. iOS continues to use app-private SQLite, and
-web continues to use in-memory sample data. Other school modules remain
-demonstration workflows and are not yet persisted.
-
-The Android app is configured for Firebase project
-`gen-lang-client-0743848493`; its Firestore database is in `asia-south1`
-(Mumbai). Android has a separate Firebase Email/Password admin sign-in; the
-`admin` / `admin` demo login does not authenticate to Firebase. Create the
-admin account in Firebase Authentication, then create an `admins` document
-whose document ID is that user's Firebase UID. Deploy the checked-in
-`firestore.rules` with:
-
-```bash
-firebase deploy --only firestore:rules
-```
-
-Only allowlisted admins can read, write, or delete student records. Rules must
-be deployed and the admin UID document configured before cloud CRUD will work.
-Do not use public rules or store real student records before the admin account
-and rules are configured. To configure a different Firebase project, install
-the FlutterFire CLI and run:
-
-```bash
-flutterfire configure --project=YOUR_PROJECT_ID --platforms=android
-```
-
+then moves students into Alumni. Student admission details and attendance are
+stored locally using SQLite on Android and iOS. Web and other platforms use
+in-memory sample data. Other school modules remain demonstration workflows and
+are not yet persisted.
 
 ## Code layout
 
@@ -89,16 +66,14 @@ download `taleemhub-android-apk` from the run's **Artifacts** section. This
 APK uses Flutter's default debug signing for direct device installation; it
 is not signed for Play Store publishing.
 
-The Android app requests no runtime permissions. Student and attendance
-records are sent to Cloud Firestore over the network.
+The app requests no runtime permissions and does not send student or attendance
+records to a cloud service.
 
 ## Production requirements
 
 This project is currently a UI prototype with sample data, not a production
-school ERP. Android Cloud Firestore and iOS SQLite currently cover student
-records and student attendance only. Firebase Authentication is limited to the
-Android admin sign-in; there is no staff/student role enforcement, file upload,
-print/export service, encrypted backup, or restore implementation. Do not enter
-real student or staff data until the admin account and Firestore rules are
-configured. Those capabilities require additional security and platform-specific
-integrations before deployment.
+school ERP. Local SQLite on Android and iOS covers student records and
+attendance only; there is no staff/student role enforcement, file upload,
+print/export service, encrypted backup, or restore implementation. Those
+capabilities require additional security and platform-specific integrations
+before deployment.

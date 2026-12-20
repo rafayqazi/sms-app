@@ -24,33 +24,4 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
-
-  test('Firestore student records preserve student and attendance data', () {
-    final student = StudentRecord(
-      name: 'Noor Hassan',
-      grade: 'Grade 8-A',
-      rollNumber: 'ST-1007',
-      guardian: 'Ali Hassan',
-      grNumber: 'GR-1007',
-      fatherName: 'Ali Hassan',
-      gender: 'Female',
-      dateOfBirth: '2012-04-03',
-      section: 'A',
-      fatherContact: '03001234567',
-      isPresent: false,
-    );
-
-    final restored = StudentRecord.fromFirestore(student.toFirestore());
-
-    expect(restored.name, student.name);
-    expect(restored.grNumber, student.grNumber);
-    expect(restored.rollNumber, student.rollNumber);
-    expect(restored.guardian, student.guardian);
-    expect(restored.grade, student.grade);
-    expect(restored.gender, student.gender);
-    expect(restored.dateOfBirth, student.dateOfBirth);
-    expect(restored.section, student.section);
-    expect(restored.fatherContact, student.fatherContact);
-    expect(restored.isPresent, isFalse);
-  });
 }
