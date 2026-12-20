@@ -13,6 +13,9 @@ changing or verifying the relevant behavior.
   libraries.
 - Student records and attendance use local SQLite on Android and iOS; web and
   other platforms use in-memory sample data.
+- PHP API mode loads students from `sms-online/api/mobile.php` after login
+  through `sms-online/api/mobile_auth.php`. This is a read-only integration:
+  add/edit/delete/attendance mutations require matching PHP mobile endpoints.
 - Other school modules are mostly demo UI and are not persisted.
 
 ## Source map

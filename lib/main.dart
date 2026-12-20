@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/school_store.dart';
+import 'data/api_service.dart';
+import 'data/api_school_store.dart';
 
 part 'screens/login_screen.dart';
 part 'screens/student_admission_screen.dart';
@@ -39,7 +41,9 @@ class SchoolApp extends StatefulWidget {
 
 class _SchoolAppState extends State<SchoolApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  late final SchoolStore _store = widget.store ?? createDefaultSchoolStore();
+  final SmsApiService _api = SmsApiService();
+  late final SchoolStore _store =
+      widget.store ?? ApiSchoolStore(api: _api);
 
   void _navigateToDashboard() {
     _navigatorKey.currentState!.pushReplacement<void, void>(
@@ -80,12 +84,29 @@ class _SchoolAppState extends State<SchoolApp> {
     );
   }
 
+  Future<void> _signInWithApi(
+    LoginRole role,
+    String username,
+    String password,
+  ) async {
+    if (role == LoginRole.student) {
+      throw Exception('Student login is not available in the PHP mobile API.');
+    }
+    await _api.login(
+      username: username,
+      password: password,
+      role: role.name,
+    );
+    _navigateToDashboard();
+  }
+
   Future<void> _signInWithDemo() {
     _navigateToDashboard();
     return Future<void>.value();
   }
 
   void _logout() {
+    _api.logout();
     _navigatorKey.currentState?.pushReplacementNamed('/login');
   }
 
@@ -107,9 +128,14 @@ class _SchoolAppState extends State<SchoolApp> {
       ),
       initialRoute: '/login',
       routes: {
-        '/login': (context) => LoginPage(onLogin: _signInWithDemo),
+        '/login': (context) => LoginPage(
+          onLogin: _signInWithDemo,
+          onApiLogin: widget.store == null ? _signInWithApi : null,
+          api: widget.store == null ? _api : null,
+        ),
         '/dashboard': (context) => SchoolDashboard(
           store: _store,
+          api: widget.store == null ? _api : null,
           onLogout: () {
             _logout();
           },

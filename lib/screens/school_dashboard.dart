@@ -5,10 +5,12 @@ class SchoolDashboard extends StatefulWidget {
     super.key,
     required this.onLogout,
     required this.store,
+    this.api,
   });
 
   final VoidCallback onLogout;
   final SchoolStore store;
+  final SmsApiService? api;
 
   @override
   State<SchoolDashboard> createState() => _SchoolDashboardState();
@@ -17,6 +19,8 @@ class SchoolDashboard extends StatefulWidget {
 class _SchoolDashboardState extends State<SchoolDashboard> {
   SchoolSection _section = SchoolSection.dashboard;
   String _moduleSearchQuery = '';
+  bool _apiCheckComplete = false;
+  bool _apiConnected = false;
 
   final Map<SchoolSection, List<SchoolModuleRecord>> _moduleRecords = {
     SchoolSection.fees: [
@@ -206,12 +210,25 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   void initState() {
     super.initState();
     _loadSavedStudents();
+    _checkApi();
+  }
+
+  Future<void> _checkApi() async {
+    final api = widget.api;
+    if (api == null) return;
+    final connected = await api.health();
+    if (!mounted) return;
+    setState(() {
+      _apiCheckComplete = true;
+      _apiConnected = connected;
+    });
   }
 
   Future<void> _loadSavedStudents() async {
     try {
       final savedStudents = await widget.store.loadStudents();
       if (savedStudents.isEmpty) {
+        if (widget.store is ApiSchoolStore) return;
         await widget.store.saveStudents(_students);
       } else {
         _students

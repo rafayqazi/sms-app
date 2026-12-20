@@ -50,7 +50,19 @@ flutter pub get
 flutter run
 ```
 
-Demo admin sign-in: `admin` / `admin`.
+The app connects to the hosted PHP mobile API at:
+
+- Web and desktop: `https://sms-online.infinityfree.io/api`
+- Android: `https://sms-online.infinityfree.io/api`
+
+Override the API host with:
+
+```bash
+flutter run --dart-define=SMS_API_BASE_URL=http://192.168.1.10/sms-online/api
+```
+
+Sign in with a PHP web-app role: Admin, Teacher, or Parent. Student role is
+not currently exposed by `mobile_auth.php`.
 
 Run the widget tests with:
 
