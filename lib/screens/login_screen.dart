@@ -2,8 +2,6 @@ part of '../main.dart';
 
 enum LoginRole { admin, teacher, parent, student }
 
-enum _LoginMethod { password, otp }
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.onLogin});
 
@@ -25,13 +23,10 @@ class _LoginPageState extends State<LoginPage> {
 
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _phoneController = TextEditingController();
   LoginRole _selectedRole = LoginRole.admin;
-  _LoginMethod _selectedMethod = _LoginMethod.password;
   bool _obscurePassword = true;
   bool _isSigningIn = false;
   bool _rememberMe = true;
-  bool _isUrdu = false;
   bool _showHelp = false;
   String? _errorMessage;
 
@@ -96,7 +91,6 @@ class _LoginPageState extends State<LoginPage> {
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
 
@@ -112,44 +106,36 @@ class _LoginPageState extends State<LoginPage> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final compact = constraints.maxHeight < 680;
+              final compact = constraints.maxHeight < 700;
               return Center(
-                child: SingleChildScrollView(
-                  key: const Key('login-page-scroll-view'),
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
+                child: Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: constraints.maxWidth < 380 ? 16 : 24,
-                    vertical: compact ? 12 : 20,
+                    vertical: compact ? 8 : 16,
                   ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: 460,
-                      minHeight: constraints.maxHeight - (compact ? 24 : 40),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildUtilityBar(),
-                            SizedBox(height: compact ? 14 : 22),
-                            _buildBrand(compact: compact),
-                            SizedBox(height: compact ? 14 : 24),
-                            _buildRoleSelector(),
-                            SizedBox(height: compact ? 12 : 20),
-                            _buildLoginCard(compact: compact),
-                            SizedBox(height: compact ? 12 : 20),
-                            _buildSupportRow(),
-                          ],
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(top: compact ? 16 : 28),
-                          child: _buildFooter(),
-                        ),
-                      ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: 460,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildBrand(compact: compact),
+                          SizedBox(height: compact ? 14 : 24),
+                          _buildRoleSelector(),
+                          SizedBox(height: compact ? 12 : 20),
+                          _buildLoginCard(compact: compact),
+                          SizedBox(height: compact ? 8 : 16),
+                          _buildSupportRow(),
+                          Padding(
+                            padding: EdgeInsets.only(top: compact ? 12 : 24),
+                            child: _buildFooter(),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -158,56 +144,6 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildUtilityBar() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _surfaceLow,
-              border: Border.all(color: _outline.withValues(alpha: 0.6)),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.verified_user_outlined, size: 15, color: _primary),
-                SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'School Portal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: _mutedInk,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        OutlinedButton.icon(
-          key: const Key('login-language-toggle'),
-          onPressed: () => setState(() => _isUrdu = !_isUrdu),
-          icon: const Icon(Icons.translate_rounded, size: 17),
-          label: Text(_isUrdu ? 'اردو / EN' : 'EN / اردو'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _secondary,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: _outline),
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
     );
   }
 
@@ -234,7 +170,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         SizedBox(height: compact ? 8 : 12),
         Text(
-          _isUrdu ? 'خوش آمدید' : 'Welcome To',
+          'Welcome To',
           style: const TextStyle(
             color: _secondary,
             fontSize: 13,
@@ -309,9 +245,6 @@ class _LoginPageState extends State<LoginPage> {
           borderRadius: BorderRadius.circular(10),
           onTap: () => setState(() {
             _selectedRole = role;
-            _selectedMethod = role == LoginRole.parent
-                ? _LoginMethod.otp
-                : _LoginMethod.password;
             _errorMessage = null;
           }),
           child: Container(
@@ -379,7 +312,7 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               Expanded(
                 child: Text(
-                  _isUrdu ? 'محفوظ لاگ ان' : 'Secure Login',
+                  'Secure Login',
                   style: TextStyle(
                     color: _ink,
                     fontFamily: 'Alata',
@@ -418,12 +351,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           SizedBox(height: compact ? 8 : 16),
-          _buildMethodSelector(),
-          SizedBox(height: compact ? 8 : 16),
-          if (_selectedMethod == _LoginMethod.password)
-            _buildPasswordForm(compact: compact)
-          else
-            _buildOtpForm(compact: compact),
+          _buildPasswordForm(compact: compact),
           if (_errorMessage != null) ...[
             const SizedBox(height: 12),
             _buildNotice(_errorMessage!, key: const Key('login-error')),
@@ -435,67 +363,6 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildMethodSelector() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: _surfaceLow,
-        border: Border.all(color: _outline.withValues(alpha: 0.55)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          _methodButton(_LoginMethod.password, 'Password'),
-          _methodButton(_LoginMethod.otp, 'Mobile OTP'),
-        ],
-      ),
-    );
-  }
-
-  Widget _methodButton(_LoginMethod method, String label) {
-    final selected = _selectedMethod == method;
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Material(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          child: InkWell(
-            key: Key('login-method-${method.name}'),
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => setState(() {
-              _selectedMethod = method;
-              _errorMessage = null;
-            }),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 38),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: _ink.withValues(alpha: 0.07),
-                          blurRadius: 3,
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: selected ? _primary : _mutedInk,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -627,7 +494,7 @@ class _LoginPageState extends State<LoginPage> {
           key: const Key('login-button'),
           onPressed: _isSigningIn ? null : _submit,
           icon: const Icon(Icons.verified_user_outlined, size: 19),
-          label: Text(_isUrdu ? 'سائن ان کریں' : 'Sign In'),
+          label: const Text('Sign In'),
           style: FilledButton.styleFrom(
             minimumSize: Size.fromHeight(compact ? 46 : 48),
             backgroundColor: _primary,
@@ -639,75 +506,6 @@ class _LoginPageState extends State<LoginPage> {
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOtpForm({required bool compact}) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: _outline.withValues(alpha: 0.9)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _fieldLabel('Registered Mobile Number'),
-        const SizedBox(height: 6),
-        TextField(
-          key: const Key('login-phone'),
-          controller: _phoneController,
-          style: const TextStyle(
-            fontFamily: 'InstrumentSans',
-            fontSize: 14,
-            color: _ink,
-          ),
-          keyboardType: TextInputType.phone,
-          decoration: InputDecoration(
-            hintText: '03XX-XXXXXXX or +91 98XXX',
-            hintStyle: const TextStyle(
-              fontFamily: 'InstrumentSans',
-              fontSize: 11,
-              color: _mutedInk,
-            ),
-            prefixIcon: const Icon(Icons.smartphone_rounded, size: 20),
-            filled: true,
-            fillColor: _surfaceLow,
-            border: border,
-            enabledBorder: border,
-            focusedBorder: border.copyWith(
-              borderSide: const BorderSide(color: _secondary, width: 1.5),
-            ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: compact ? 12 : 16,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'We will send a 4-digit code via SMS or WhatsApp',
-          style: TextStyle(color: _mutedInk, fontSize: 11),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('send-login-otp'),
-          onPressed: () => setState(
-            () => _errorMessage =
-                'Mobile OTP sign-in is not configured for this demo.',
-          ),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-            backgroundColor: _primary,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: const Text(
-            'Send Verification Code',
-            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       ],
