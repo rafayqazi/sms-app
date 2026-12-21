@@ -436,9 +436,15 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                         const SizedBox(height: 12),
                         _textField('School SEMIS code', _semisCodeController),
                         const SizedBox(height: 12),
-                        _textField('Admission class', _admissionClassController),
+                        _textField(
+                          'Admission class',
+                          _admissionClassController,
+                        ),
                         const SizedBox(height: 12),
-                        _textField('Student group (for College)', _studentGroupController),
+                        _textField(
+                          'Student group (for College)',
+                          _studentGroupController,
+                        ),
                         const SizedBox(height: 12),
                         _textField('District', _districtController),
                         const SizedBox(height: 12),
@@ -450,8 +456,13 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           key: const Key('new-student-status'),
-                          initialValue: const ['Active', 'Inactive', 'Alumni', 'Left']
-                                  .contains(_selectedStatus)
+                          initialValue:
+                              const [
+                                'Active',
+                                'Inactive',
+                                'Alumni',
+                                'Left',
+                              ].contains(_selectedStatus)
                               ? _selectedStatus
                               : 'Active',
                           decoration: const InputDecoration(
@@ -501,8 +512,8 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                           grade: _selectedClass,
                           admissionClass:
                               _admissionClassController.text.trim().isNotEmpty
-                                  ? _admissionClassController.text.trim()
-                                  : _selectedClass,
+                              ? _admissionClassController.text.trim()
+                              : _selectedClass,
                           rollNumber: widget.initialStudent?.rollNumber ?? '',
                           guardian: _guardianNameController.text.trim().isEmpty
                               ? _fatherNameController.text.trim()

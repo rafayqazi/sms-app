@@ -3,21 +3,9 @@ part of '../main.dart';
 enum LoginRole { admin, teacher, parent, student }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({
-    super.key,
-    required this.onLogin,
-    this.onApiLogin,
-    this.api,
-  });
+  const LoginPage({super.key, required this.onLogin});
 
   final Future<void> Function() onLogin;
-  final Future<void> Function(
-    LoginRole role,
-    String username,
-    String password,
-  )?
-  onApiLogin;
-  final SmsApiService? api;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -41,25 +29,6 @@ class _LoginPageState extends State<LoginPage> {
   bool _rememberMe = true;
   bool _showHelp = false;
   String? _errorMessage;
-  bool _apiCheckComplete = false;
-  bool _apiConnected = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkApi();
-  }
-
-  Future<void> _checkApi() async {
-    final api = widget.api;
-    if (api == null) return;
-    final connected = await api.health();
-    if (!mounted) return;
-    setState(() {
-      _apiCheckComplete = true;
-      _apiConnected = connected;
-    });
-  }
 
   String get _roleLabel => switch (_selectedRole) {
     LoginRole.parent => 'Parent Portal',
@@ -94,42 +63,6 @@ class _LoginPageState extends State<LoginPage> {
   };
 
   Future<void> _submit() async {
-    if (_selectedRole == LoginRole.student) {
-      setState(() {
-        _errorMessage = 'Student login is not available in the PHP API.';
-      });
-      return;
-    }
-
-    if (widget.onApiLogin != null) {
-      if (_usernameController.text.trim().isEmpty ||
-          _passwordController.text.isEmpty) {
-        setState(() {
-          _errorMessage = 'Enter your username and password.';
-        });
-        return;
-      }
-      setState(() {
-        _errorMessage = null;
-        _isSigningIn = true;
-      });
-      try {
-        await widget.onApiLogin!(
-          _selectedRole,
-          _usernameController.text.trim(),
-          _passwordController.text,
-        );
-      } catch (error) {
-        if (!mounted) return;
-        setState(() {
-          _errorMessage = error.toString().replaceFirst('Exception: ', '');
-        });
-      } finally {
-        if (mounted) setState(() => _isSigningIn = false);
-      }
-      return;
-    }
-
     if (_selectedRole == LoginRole.admin &&
         (_usernameController.text.trim() == 'admin' ||
             _usernameController.text.trim().toLowerCase() ==
@@ -417,56 +350,6 @@ class _LoginPageState extends State<LoginPage> {
               height: 1.45,
             ),
           ),
-          if (widget.api != null) ...[
-            const SizedBox(height: 10),
-            Container(
-              key: const Key('api-status'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: !_apiCheckComplete
-                    ? _surfaceLow
-                    : _apiConnected
-                        ? const Color(0xFFE8F5EC)
-                        : const Color(0xFFFDECEC),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    !_apiCheckComplete
-                        ? Icons.sync
-                        : _apiConnected
-                            ? Icons.cloud_done_outlined
-                            : Icons.cloud_off_outlined,
-                    size: 16,
-                    color: !_apiCheckComplete
-                        ? _mutedInk
-                        : _apiConnected
-                            ? const Color(0xFF177A43)
-                            : const Color(0xFFB53A3A),
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    !_apiCheckComplete
-                        ? 'Checking API connection...'
-                        : _apiConnected
-                            ? 'API connected'
-                            : 'API not connected',
-                    style: TextStyle(
-                      color: !_apiCheckComplete
-                          ? _mutedInk
-                          : _apiConnected
-                              ? const Color(0xFF177A43)
-                              : const Color(0xFFB53A3A),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           SizedBox(height: compact ? 8 : 16),
           _buildPasswordForm(compact: compact),
           if (_errorMessage != null) ...[

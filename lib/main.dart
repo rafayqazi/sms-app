@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/school_store.dart';
-import 'data/api_service.dart';
-import 'data/api_school_store.dart';
 
 part 'screens/login_screen.dart';
 part 'screens/student_admission_screen.dart';
@@ -26,7 +25,12 @@ part 'screens/reports_screen.dart';
 part 'screens/settings_screen.dart';
 part 'screens/assistant_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://dquuuavjspnxpzmyowew.supabase.co',
+    publishableKey: 'sb_publishable_ppBchsCCuUAJV9psgddyNA_LJCGL5jd',
+  );
   runApp(const SchoolApp());
 }
 
@@ -41,9 +45,7 @@ class SchoolApp extends StatefulWidget {
 
 class _SchoolAppState extends State<SchoolApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  final SmsApiService _api = SmsApiService();
-  late final SchoolStore _store =
-      widget.store ?? ApiSchoolStore(api: _api);
+  late final SchoolStore _store = widget.store ?? createDefaultSchoolStore();
 
   void _navigateToDashboard() {
     _navigatorKey.currentState!.pushReplacement<void, void>(
@@ -52,7 +54,6 @@ class _SchoolAppState extends State<SchoolApp> {
         pageBuilder: (context, animation, secondaryAnimation) =>
             SchoolDashboard(
               store: _store,
-              api: widget.store == null ? _api : null,
               onLogout: () {
                 _logout();
               },
@@ -85,29 +86,12 @@ class _SchoolAppState extends State<SchoolApp> {
     );
   }
 
-  Future<void> _signInWithApi(
-    LoginRole role,
-    String username,
-    String password,
-  ) async {
-    if (role == LoginRole.student) {
-      throw Exception('Student login is not available in the PHP mobile API.');
-    }
-    await _api.login(
-      username: username,
-      password: password,
-      role: role.name,
-    );
-    _navigateToDashboard();
-  }
-
   Future<void> _signInWithDemo() {
     _navigateToDashboard();
     return Future<void>.value();
   }
 
   void _logout() {
-    _api.logout();
     _navigatorKey.currentState?.pushReplacementNamed('/login');
   }
 
@@ -129,14 +113,9 @@ class _SchoolAppState extends State<SchoolApp> {
       ),
       initialRoute: '/login',
       routes: {
-        '/login': (context) => LoginPage(
-          onLogin: _signInWithDemo,
-          onApiLogin: widget.store == null ? _signInWithApi : null,
-          api: widget.store == null ? _api : null,
-        ),
+        '/login': (context) => LoginPage(onLogin: _signInWithDemo),
         '/dashboard': (context) => SchoolDashboard(
           store: _store,
-          api: widget.store == null ? _api : null,
           onLogout: () {
             _logout();
           },

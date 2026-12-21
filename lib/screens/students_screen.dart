@@ -2,9 +2,7 @@ part of '../main.dart';
 
 extension _StudentsScreen on _SchoolDashboardState {
   Widget _buildStudentsPage() {
-    final subtitle = widget.store is ApiSchoolStore
-        ? '${_schoolNameFromApi ?? 'PHP MySQL API'} · Live student records synced from database.'
-        : 'Manage student records and class details.';
+    const subtitle = 'Manage student records and class details.';
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -65,47 +63,38 @@ extension _StudentsScreen on _SchoolDashboardState {
                   child: Center(child: CircularProgressIndicator()),
                 )
               : _students.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.store is ApiSchoolStore
-                                ? 'No students found in the PHP MySQL database (database.csv has 0 records).'
-                                : 'No students enrolled yet.',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          if (widget.store is ApiSchoolStore) ...[
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Add a student using "Add student" above or in the web panel, then tap Refresh.',
-                              style: TextStyle(color: Colors.black54),
-                            ),
-                          ],
-                        ],
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No students enrolled yet.',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                    )
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Student Name')),
-                          DataColumn(label: Text('GR No')),
-                          DataColumn(label: Text('Father Name')),
-                          DataColumn(label: Text('Current Class')),
-                          DataColumn(label: Text('Admission Class')),
-                          DataColumn(label: Text('Gender')),
-                          DataColumn(label: Text('Age')),
-                          DataColumn(label: Text('Father Contact')),
-                          DataColumn(label: Text('Father CNIC')),
-                          DataColumn(label: Text('Group')),
-                          DataColumn(label: Text('Status')),
-                          DataColumn(label: Text('Actions')),
-                        ],
-                        rows: _students.map(_studentDataRow).toList(),
-                      ),
-                    ),
+                    ],
+                  ),
+                )
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    columns: const [
+                      DataColumn(label: Text('Student Name')),
+                      DataColumn(label: Text('GR No')),
+                      DataColumn(label: Text('Father Name')),
+                      DataColumn(label: Text('Current Class')),
+                      DataColumn(label: Text('Admission Class')),
+                      DataColumn(label: Text('Gender')),
+                      DataColumn(label: Text('Age')),
+                      DataColumn(label: Text('Father Contact')),
+                      DataColumn(label: Text('Father CNIC')),
+                      DataColumn(label: Text('Group')),
+                      DataColumn(label: Text('Status')),
+                      DataColumn(label: Text('Actions')),
+                    ],
+                    rows: _students.map(_studentDataRow).toList(),
+                  ),
+                ),
         ),
       ],
     );
@@ -189,7 +178,7 @@ extension _StudentsScreen on _SchoolDashboardState {
       builder: (_) => AddStudentDialog(
         existingStudents: _students,
         initialStudent: student,
-        classOptions: _apiClasses,
+        classOptions: const [],
       ),
     );
     if (updatedStudent == null || !mounted) return;

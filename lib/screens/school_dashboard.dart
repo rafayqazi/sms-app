@@ -5,12 +5,10 @@ class SchoolDashboard extends StatefulWidget {
     super.key,
     required this.onLogout,
     required this.store,
-    this.api,
   });
 
   final VoidCallback onLogout;
   final SchoolStore store;
-  final SmsApiService? api;
 
   @override
   State<SchoolDashboard> createState() => _SchoolDashboardState();
@@ -19,12 +17,8 @@ class SchoolDashboard extends StatefulWidget {
 class _SchoolDashboardState extends State<SchoolDashboard> {
   SchoolSection _section = SchoolSection.dashboard;
   String _moduleSearchQuery = '';
-  bool _apiCheckComplete = false;
-  bool _apiConnected = false;
   bool _isLoadingStudents = false;
   String? _studentsLoadError;
-  List<String> _apiClasses = const [];
-  String? _schoolNameFromApi;
 
   final Map<SchoolSection, List<SchoolModuleRecord>> _moduleRecords = {
     SchoolSection.fees: [
@@ -214,18 +208,6 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   void initState() {
     super.initState();
     _loadSavedStudents();
-    _checkApi();
-  }
-
-  Future<void> _checkApi() async {
-    final api = widget.api;
-    if (api == null) return;
-    final connected = await api.health();
-    if (!mounted) return;
-    setState(() {
-      _apiCheckComplete = true;
-      _apiConnected = connected;
-    });
   }
 
   Future<void> _loadSavedStudents() async {
@@ -237,15 +219,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     }
     try {
       final savedStudents = await widget.store.loadStudents();
-      if (widget.store is ApiSchoolStore) {
-        final apiStore = widget.store as ApiSchoolStore;
-        _apiClasses = apiStore.loadedClasses;
-        final name = apiStore.schoolSettings['school_name']?.toString().trim();
-        if (name != null && name.isNotEmpty) _schoolNameFromApi = name;
-        _students
-          ..clear()
-          ..addAll(savedStudents);
-      } else if (savedStudents.isEmpty) {
+      if (savedStudents.isEmpty) {
         await widget.store.saveStudents(_students);
       } else {
         _students
@@ -321,10 +295,8 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   Future<void> _addStudent() async {
     final student = await showDialog<StudentRecord>(
       context: context,
-      builder: (_) => AddStudentDialog(
-        existingStudents: _students,
-        classOptions: _apiClasses,
-      ),
+      builder: (_) =>
+          AddStudentDialog(existingStudents: _students, classOptions: const []),
     );
 
     if (student == null || !mounted) return;
@@ -364,11 +336,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     try {
       await widget.store.addStudent(savedStudent);
       if (!mounted) return;
-      if (widget.store is ApiSchoolStore) {
-        await _loadSavedStudents();
-      } else {
-        setState(() => _students.add(savedStudent));
-      }
+      setState(() => _students.add(savedStudent));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
