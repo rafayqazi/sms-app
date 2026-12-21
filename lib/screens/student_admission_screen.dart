@@ -1,6 +1,8 @@
 part of '../main.dart';
 
 const _schoolClasses = [
+  'Nursery',
+  'KG',
   'Kachi',
   'One',
   'Two',
@@ -12,6 +14,8 @@ const _schoolClasses = [
   'Eight',
   'Nine',
   'Ten',
+  'First Year',
+  'Second Year',
 ];
 
 class AddStudentDialog extends StatefulWidget {
@@ -19,10 +23,12 @@ class AddStudentDialog extends StatefulWidget {
     super.key,
     required this.existingStudents,
     this.initialStudent,
+    this.classOptions = const [],
   });
 
   final List<StudentRecord> existingStudents;
   final StudentRecord? initialStudent;
+  final List<String> classOptions;
 
   @override
   State<AddStudentDialog> createState() => _AddStudentDialogState();
@@ -48,9 +54,16 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
   final _guardianContactController = TextEditingController();
   final _occupationController = TextEditingController();
   final _profileImageController = TextEditingController();
+  final _admissionClassController = TextEditingController();
+  final _districtController = TextEditingController();
+  final _talukaController = TextEditingController();
+  final _casteController = TextEditingController();
+  final _placeOfBirthController = TextEditingController();
+  final _studentGroupController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   late String _selectedClass;
   late String _selectedGender;
+  late String _selectedStatus;
 
   @override
   void initState() {
@@ -58,6 +71,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
     final student = widget.initialStudent;
     _selectedClass = student?.grade ?? 'One';
     _selectedGender = student?.gender ?? 'Male';
+    _selectedStatus = student?.studentStatus ?? 'Active';
     if (student == null) return;
 
     _nameController.text = student.name;
@@ -79,6 +93,12 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
     _guardianContactController.text = student.guardianContact;
     _occupationController.text = student.fatherOccupation;
     _profileImageController.text = student.profileImage;
+    _admissionClassController.text = student.admissionClass;
+    _districtController.text = student.district;
+    _talukaController.text = student.taluka;
+    _casteController.text = student.caste;
+    _placeOfBirthController.text = student.placeOfBirth;
+    _studentGroupController.text = student.studentGroup;
   }
 
   String? _validateRequired(String? value) {
@@ -204,6 +224,12 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
       _guardianContactController,
       _occupationController,
       _profileImageController,
+      _admissionClassController,
+      _districtController,
+      _talukaController,
+      _casteController,
+      _placeOfBirthController,
+      _studentGroupController,
     ]) {
       controller.dispose();
     }
@@ -234,7 +260,9 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
   Widget build(BuildContext context) {
     final today = DateUtils.dateOnly(DateTime.now());
     final fiveYearsAgo = DateTime(today.year - 5, today.month, today.day);
-    final classOptions = [..._schoolClasses];
+    final classOptions = widget.classOptions.isNotEmpty
+        ? [...widget.classOptions]
+        : [..._schoolClasses];
     if (!classOptions.contains(_selectedClass)) {
       classOptions.insert(0, _selectedClass);
     }
@@ -408,6 +436,40 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                         const SizedBox(height: 12),
                         _textField('School SEMIS code', _semisCodeController),
                         const SizedBox(height: 12),
+                        _textField('Admission class', _admissionClassController),
+                        const SizedBox(height: 12),
+                        _textField('Student group (for College)', _studentGroupController),
+                        const SizedBox(height: 12),
+                        _textField('District', _districtController),
+                        const SizedBox(height: 12),
+                        _textField('Taluka', _talukaController),
+                        const SizedBox(height: 12),
+                        _textField('Caste', _casteController),
+                        const SizedBox(height: 12),
+                        _textField('Place of birth', _placeOfBirthController),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          key: const Key('new-student-status'),
+                          initialValue: const ['Active', 'Inactive', 'Alumni', 'Left']
+                                  .contains(_selectedStatus)
+                              ? _selectedStatus
+                              : 'Active',
+                          decoration: const InputDecoration(
+                            labelText: 'Student status',
+                          ),
+                          items: const ['Active', 'Inactive', 'Alumni', 'Left']
+                              .map(
+                                (value) => DropdownMenuItem(
+                                  value: value,
+                                  child: Text(value),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) _selectedStatus = value;
+                          },
+                        ),
+                        const SizedBox(height: 12),
                         _textField(
                           'Student photo path (optional)',
                           _profileImageController,
@@ -434,18 +496,23 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                       Navigator.pop(
                         context,
                         StudentRecord(
+                          apiId: widget.initialStudent?.apiId ?? '',
                           name: _nameController.text.trim(),
                           grade: _selectedClass,
+                          admissionClass:
+                              _admissionClassController.text.trim().isNotEmpty
+                                  ? _admissionClassController.text.trim()
+                                  : _selectedClass,
                           rollNumber: widget.initialStudent?.rollNumber ?? '',
                           guardian: _guardianNameController.text.trim().isEmpty
                               ? _fatherNameController.text.trim()
                               : _guardianNameController.text.trim(),
                           grNumber: _grNumberController.text.trim(),
-                          studentStatus:
-                              widget.initialStudent?.studentStatus ?? 'Active',
+                          studentStatus: _selectedStatus,
                           fatherName: _fatherNameController.text.trim(),
                           gender: _selectedGender,
                           dateOfBirth: _dateOfBirthController.text.trim(),
+                          age: widget.initialStudent?.age ?? '',
                           section: section,
                           profileImage: _profileImageController.text.trim(),
                           semisCode: _semisCodeController.text.trim(),
@@ -454,6 +521,9 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                           religion: _religionController.text.trim(),
                           bloodGroup: _bloodGroupController.text.trim(),
                           address: _addressController.text.trim(),
+                          district: _districtController.text.trim(),
+                          taluka: _talukaController.text.trim(),
+                          schoolName: widget.initialStudent?.schoolName ?? '',
                           previousSchool: _previousSchoolController.text.trim(),
                           fatherCnic: _fatherCnicController.text.replaceAll(
                             RegExp(r'\D'),
@@ -465,6 +535,14 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                           guardianContact: _guardianContactController.text
                               .trim(),
                           fatherOccupation: _occupationController.text.trim(),
+                          isActive: widget.initialStudent?.isActive ?? '1',
+                          isRepeater: widget.initialStudent?.isRepeater ?? '0',
+                          graduationYear:
+                              widget.initialStudent?.graduationYear ?? '',
+                          lastClass: widget.initialStudent?.lastClass ?? '',
+                          caste: _casteController.text.trim(),
+                          placeOfBirth: _placeOfBirthController.text.trim(),
+                          studentGroup: _studentGroupController.text.trim(),
                           isPresent: widget.initialStudent?.isPresent ?? true,
                         ),
                       );

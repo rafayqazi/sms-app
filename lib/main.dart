@@ -52,6 +52,7 @@ class _SchoolAppState extends State<SchoolApp> {
         pageBuilder: (context, animation, secondaryAnimation) =>
             SchoolDashboard(
               store: _store,
+              api: widget.store == null ? _api : null,
               onLogout: () {
                 _logout();
               },

@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Noor Hassan'), findsOneWidget);
-    expect(find.textContaining('ST-1007'), findsOneWidget);
+    expect(find.textContaining('GR-1007'), findsOneWidget);
   });
 
   testWidgets('can edit and confirm deletion of a student', (tester) async {

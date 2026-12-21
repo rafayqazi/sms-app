@@ -2,56 +2,131 @@ part of '../main.dart';
 
 extension _StudentsScreen on _SchoolDashboardState {
   Widget _buildStudentsPage() {
+    final subtitle = widget.store is ApiSchoolStore
+        ? '${_schoolNameFromApi ?? 'PHP MySQL API'} · Live student records synced from database.'
+        : 'Manage student records and class details.';
+
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
         _pageHeading(
           title: 'Students',
-          subtitle: 'Manage student records and class details.',
-          action: FilledButton.icon(
-            key: const Key('add-student'),
-            onPressed: _addStudent,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Add student'),
+          subtitle: subtitle,
+          action: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('refresh-students'),
+                onPressed: _isLoadingStudents ? null : _loadSavedStudents,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Refresh'),
+              ),
+              FilledButton.icon(
+                key: const Key('add-student'),
+                onPressed: _addStudent,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Add student'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 20),
-        _panel(
-          title: '${_students.length} enrolled students',
-          child: _students.isEmpty
-              ? const Text('No students enrolled yet.')
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(
-                    columns: const [
-                      DataColumn(label: Text('Name')),
-                      DataColumn(label: Text('GR number')),
-                      DataColumn(label: Text('Roll number')),
-                      DataColumn(label: Text('Class')),
-                      DataColumn(label: Text('Section')),
-                      DataColumn(label: Text('Guardian')),
-                      DataColumn(label: Text('Status')),
-                      DataColumn(label: Text('Actions')),
-                    ],
-                    rows: _students.map(_studentDataRow).toList(),
+        if (_studentsLoadError != null) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDECEC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFF2C6C6)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Color(0xFFB53A3A)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Failed to fetch students from API: $_studentsLoadError',
+                    style: const TextStyle(color: Color(0xFF7D2222)),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        _panel(
+          title: _isLoadingStudents
+              ? 'Loading students from database...'
+              : '${_students.length} enrolled students',
+          child: _isLoadingStudents
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : _students.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.store is ApiSchoolStore
+                                ? 'No students found in the PHP MySQL database (database.csv has 0 records).'
+                                : 'No students enrolled yet.',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          if (widget.store is ApiSchoolStore) ...[
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Add a student using "Add student" above or in the web panel, then tap Refresh.',
+                              style: TextStyle(color: Colors.black54),
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('Student Name')),
+                          DataColumn(label: Text('GR No')),
+                          DataColumn(label: Text('Father Name')),
+                          DataColumn(label: Text('Current Class')),
+                          DataColumn(label: Text('Admission Class')),
+                          DataColumn(label: Text('Gender')),
+                          DataColumn(label: Text('Age')),
+                          DataColumn(label: Text('Father Contact')),
+                          DataColumn(label: Text('Father CNIC')),
+                          DataColumn(label: Text('Group')),
+                          DataColumn(label: Text('Status')),
+                          DataColumn(label: Text('Actions')),
+                        ],
+                        rows: _students.map(_studentDataRow).toList(),
+                      ),
+                    ),
         ),
       ],
     );
   }
 
   DataRow _studentDataRow(StudentRecord student) {
+    String cell(String value) => value.trim().isEmpty ? '-' : value.trim();
     return DataRow(
       key: ValueKey('student-${student.rollNumber}'),
       cells: [
         DataCell(Text(student.name)),
-        DataCell(Text(student.grNumber)),
-        DataCell(Text(student.rollNumber)),
-        DataCell(Text(student.grade)),
-        DataCell(Text(student.section.isEmpty ? '-' : student.section)),
-        DataCell(Text(student.guardian.isEmpty ? '-' : student.guardian)),
-        DataCell(Text(student.studentStatus)),
+        DataCell(Text(cell(student.grNumber))),
+        DataCell(Text(cell(student.fatherName))),
+        DataCell(Text(cell(student.grade))),
+        DataCell(Text(cell(student.admissionClass))),
+        DataCell(Text(cell(student.gender))),
+        DataCell(Text(cell(student.age))),
+        DataCell(Text(cell(student.fatherContact))),
+        DataCell(Text(cell(student.fatherCnic))),
+        DataCell(Text(cell(student.studentGroup))),
+        DataCell(Text(cell(student.studentStatus))),
         DataCell(
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -91,15 +166,17 @@ extension _StudentsScreen on _SchoolDashboardState {
       contentPadding: const EdgeInsets.symmetric(vertical: 3),
       leading: CircleAvatar(
         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        child: Text(student.name.substring(0, 1)),
+        child: Text(student.name.isEmpty ? '?' : student.name.substring(0, 1)),
       ),
       title: Text(
         student.name,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text('${student.rollNumber}  ·  ${student.grade}'),
+      subtitle: Text(
+        '${student.grNumber.isNotEmpty ? student.grNumber : student.rollNumber}  ·  ${student.grade}',
+      ),
       trailing: Text(
-        student.guardian,
+        student.fatherName.isNotEmpty ? student.fatherName : student.guardian,
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: Colors.black54),
       ),
@@ -112,6 +189,7 @@ extension _StudentsScreen on _SchoolDashboardState {
       builder: (_) => AddStudentDialog(
         existingStudents: _students,
         initialStudent: student,
+        classOptions: _apiClasses,
       ),
     );
     if (updatedStudent == null || !mounted) return;
@@ -218,6 +296,8 @@ extension _StudentsScreen on _SchoolDashboardState {
 
   String? _nextStudentGrade(String grade) {
     const namedGrades = {
+      'nursery': 'KG',
+      'kg': 'One',
       'kachi': 'One',
       'katchi': 'One',
       'one': 'Two',
@@ -229,7 +309,9 @@ extension _StudentsScreen on _SchoolDashboardState {
       'seven': 'Eight',
       'eight': 'Nine',
       'nine': 'Ten',
-      'ten': 'Alumni',
+      'ten': 'First Year',
+      'first year': 'Second Year',
+      'second year': 'Alumni',
     };
     final namedGrade = namedGrades[grade.trim().toLowerCase()];
     if (namedGrade != null) return namedGrade;

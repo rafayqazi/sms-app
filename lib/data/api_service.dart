@@ -31,11 +31,10 @@ class SmsApiService {
     if (configured.isNotEmpty) return configured;
     if (kIsWeb) {
       final uri = Uri.base;
-      final origin = '${uri.scheme}://${uri.authority}';
       if (uri.host == 'localhost' || uri.host == '127.0.0.1') {
-        return '$origin/sms-online/api';
+        return '${uri.scheme}://${uri.host}/sms-online/api';
       }
-      return '$origin/api';
+      return '${uri.scheme}://${uri.authority}/api';
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
       return 'https://sms-online.infinityfree.io/api';
@@ -123,6 +122,65 @@ class SmsApiService {
     return payload;
   }
 
+  Future<Map<String, dynamic>> classes() async {
+    final response = await _authorizedGet('classes');
+    final payload = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw ApiException(
+        _message(payload),
+        statusCode: response.statusCode,
+      );
+    }
+    return payload;
+  }
+
+  Future<Map<String, dynamic>> addStudent(Map<String, dynamic> data) async {
+    final response = await _authorizedPost('add_student', data);
+    final payload = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw ApiException(
+        _message(payload),
+        statusCode: response.statusCode,
+      );
+    }
+    return payload;
+  }
+
+  Future<Map<String, dynamic>> updateStudent(Map<String, dynamic> data) async {
+    final response = await _authorizedPost('update_student', data);
+    final payload = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw ApiException(
+        _message(payload),
+        statusCode: response.statusCode,
+      );
+    }
+    return payload;
+  }
+
+  Future<Map<String, dynamic>> deleteStudent({String? id, String? grNo}) async {
+    final response = await _authorizedPost('delete_student', {
+      if (id != null && id.isNotEmpty) 'id': id,
+      if (grNo != null && grNo.isNotEmpty) 'gr_no': grNo,
+    });
+    final payload = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload['success'] != true) {
+      throw ApiException(
+        _message(payload),
+        statusCode: response.statusCode,
+      );
+    }
+    return payload;
+  }
+
   Future<void> logout() async {
     if (_token != null) {
       try {
@@ -151,6 +209,24 @@ class SmsApiService {
         'Accept': 'application/json',
         'Authorization': 'Bearer $_token',
       },
+    );
+  }
+
+  Future<http.Response> _authorizedPost(
+    String action,
+    Map<String, dynamic> body,
+  ) {
+    if (_token == null) {
+      throw ApiException('Not authenticated.');
+    }
+    return _client.post(
+      Uri.parse('$baseUrl/mobile.php?action=$action'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $_token',
+      },
+      body: jsonEncode(body),
     );
   }
 

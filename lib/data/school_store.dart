@@ -28,6 +28,19 @@ class StudentRecord {
     this.guardianContact = '',
     this.fatherOccupation = '',
     this.isPresent = true,
+    this.apiId = '',
+    this.admissionClass = '',
+    this.age = '',
+    this.district = '',
+    this.taluka = '',
+    this.schoolName = '',
+    this.isActive = '1',
+    this.isRepeater = '0',
+    this.graduationYear = '',
+    this.lastClass = '',
+    this.caste = '',
+    this.placeOfBirth = '',
+    this.studentGroup = '',
   });
 
   final String name;
@@ -54,6 +67,19 @@ class StudentRecord {
   final String guardianName;
   final String guardianContact;
   final String fatherOccupation;
+  final String apiId;
+  final String admissionClass;
+  final String age;
+  final String district;
+  final String taluka;
+  final String schoolName;
+  final String isActive;
+  final String isRepeater;
+  final String graduationYear;
+  final String lastClass;
+  final String caste;
+  final String placeOfBirth;
+  final String studentGroup;
   bool isPresent;
 
   StudentRecord copyWith({String? grade, String? studentStatus}) =>
@@ -83,6 +109,19 @@ class StudentRecord {
         guardianContact: guardianContact,
         fatherOccupation: fatherOccupation,
         isPresent: isPresent,
+        apiId: apiId,
+        admissionClass: admissionClass,
+        age: age,
+        district: district,
+        taluka: taluka,
+        schoolName: schoolName,
+        isActive: isActive,
+        isRepeater: isRepeater,
+        graduationYear: graduationYear,
+        lastClass: lastClass,
+        caste: caste,
+        placeOfBirth: placeOfBirth,
+        studentGroup: studentGroup,
       );
 
   Map<String, Object?> toDatabaseRow() => {

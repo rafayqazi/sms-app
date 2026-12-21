@@ -21,6 +21,10 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   String _moduleSearchQuery = '';
   bool _apiCheckComplete = false;
   bool _apiConnected = false;
+  bool _isLoadingStudents = false;
+  String? _studentsLoadError;
+  List<String> _apiClasses = const [];
+  String? _schoolNameFromApi;
 
   final Map<SchoolSection, List<SchoolModuleRecord>> _moduleRecords = {
     SchoolSection.fees: [
@@ -225,19 +229,40 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   }
 
   Future<void> _loadSavedStudents() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingStudents = true;
+        _studentsLoadError = null;
+      });
+    }
     try {
       final savedStudents = await widget.store.loadStudents();
-      if (savedStudents.isEmpty) {
-        if (widget.store is ApiSchoolStore) return;
+      if (widget.store is ApiSchoolStore) {
+        final apiStore = widget.store as ApiSchoolStore;
+        _apiClasses = apiStore.loadedClasses;
+        final name = apiStore.schoolSettings['school_name']?.toString().trim();
+        if (name != null && name.isNotEmpty) _schoolNameFromApi = name;
+        _students
+          ..clear()
+          ..addAll(savedStudents);
+      } else if (savedStudents.isEmpty) {
         await widget.store.saveStudents(_students);
       } else {
         _students
           ..clear()
           ..addAll(savedStudents);
       }
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          _isLoadingStudents = false;
+        });
+      }
     } catch (error) {
       if (!mounted) return;
+      setState(() {
+        _isLoadingStudents = false;
+        _studentsLoadError = error.toString();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not load student data: $error')),
       );
@@ -296,13 +321,17 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   Future<void> _addStudent() async {
     final student = await showDialog<StudentRecord>(
       context: context,
-      builder: (_) => AddStudentDialog(existingStudents: _students),
+      builder: (_) => AddStudentDialog(
+        existingStudents: _students,
+        classOptions: _apiClasses,
+      ),
     );
 
     if (student == null || !mounted) return;
     final savedStudent = StudentRecord(
       name: student.name,
       grade: student.grade,
+      admissionClass: student.admissionClass,
       guardian: student.guardian,
       rollNumber: 'ST-${1001 + _students.length}',
       grNumber: student.grNumber,
@@ -311,12 +340,16 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
       dateOfBirth: student.dateOfBirth,
       section: student.section,
       profileImage: student.profileImage,
+      studentStatus: student.studentStatus,
       semisCode: student.semisCode,
       admissionDate: student.admissionDate,
       bFormNo: student.bFormNo,
       religion: student.religion,
       bloodGroup: student.bloodGroup,
       address: student.address,
+      district: student.district,
+      taluka: student.taluka,
+      schoolName: student.schoolName,
       previousSchool: student.previousSchool,
       fatherCnic: student.fatherCnic,
       fatherContact: student.fatherContact,
@@ -324,11 +357,18 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
       guardianName: student.guardianName,
       guardianContact: student.guardianContact,
       fatherOccupation: student.fatherOccupation,
+      caste: student.caste,
+      placeOfBirth: student.placeOfBirth,
+      studentGroup: student.studentGroup,
     );
     try {
       await widget.store.addStudent(savedStudent);
       if (!mounted) return;
-      setState(() => _students.add(savedStudent));
+      if (widget.store is ApiSchoolStore) {
+        await _loadSavedStudents();
+      } else {
+        setState(() => _students.add(savedStudent));
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
