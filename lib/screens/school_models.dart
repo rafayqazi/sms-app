@@ -20,11 +20,13 @@ enum SchoolSection {
 
 class SchoolModuleRecord {
   SchoolModuleRecord({
+    this.id = 0,
     required this.title,
     required this.description,
     this.status = 'Active',
   });
 
+  final int id;
   final String title;
   final String description;
   String status;

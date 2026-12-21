@@ -26,13 +26,13 @@ responsive dashboard and runs on Flutter-supported platforms.
 - **School assistant:** answers basic questions from the included sample
   attendance, student, teacher, and fee records.
 
-The demo has working navigation, searchable module lists, a student register
+The app has working navigation, searchable module lists, a student register
 with edit, confirmed delete, and class promotion actions, attendance toggles,
 fee status actions, and assistant queries. Promotion follows Kachi through Ten,
 then moves students into Alumni. Student admission details and attendance are
 stored locally using SQLite on Android and iOS. Web and other platforms use
-in-memory sample data. Other school modules remain demonstration workflows and
-are not yet persisted.
+in-memory sample data. Supabase-backed modules read live CSV datasets and store records for fees,
+exams, certificates, inventory, and expenses in `sms_app_modules`.
 
 ## Code layout
 

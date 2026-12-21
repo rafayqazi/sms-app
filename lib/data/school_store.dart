@@ -41,6 +41,7 @@ class StudentRecord {
     this.caste = '',
     this.placeOfBirth = '',
     this.studentGroup = '',
+    this.attendanceMarked = false,
   });
 
   final String name;
@@ -80,6 +81,7 @@ class StudentRecord {
   final String caste;
   final String placeOfBirth;
   final String studentGroup;
+  final bool attendanceMarked;
   bool isPresent;
 
   StudentRecord copyWith({String? grade, String? studentStatus}) =>
@@ -122,6 +124,7 @@ class StudentRecord {
         caste: caste,
         placeOfBirth: placeOfBirth,
         studentGroup: studentGroup,
+        attendanceMarked: attendanceMarked,
       );
 
   Map<String, Object?> toDatabaseRow() => {

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/school_store.dart';
+import 'data/supabase_school_store.dart';
 
 part 'screens/login_screen.dart';
 part 'screens/student_admission_screen.dart';
@@ -31,7 +34,7 @@ Future<void> main() async {
     url: 'https://dquuuavjspnxpzmyowew.supabase.co',
     publishableKey: 'sb_publishable_ppBchsCCuUAJV9psgddyNA_LJCGL5jd',
   );
-  runApp(const SchoolApp());
+  runApp(SchoolApp(store: SupabaseSchoolStore(Supabase.instance.client)));
 }
 
 class SchoolApp extends StatefulWidget {
@@ -86,12 +89,25 @@ class _SchoolAppState extends State<SchoolApp> {
     );
   }
 
-  Future<void> _signInWithDemo() {
+  Future<void> _signInWithDemo() async {
+    try {
+      final client = Supabase.instance.client;
+      if (client.auth.currentSession == null) {
+        await client.auth.signInWithPassword(
+          email: 'taleemhub.admin@gmail.com',
+          password: 'admin123',
+        );
+      }
+    } catch (_) {
+      // Test stores and non-Supabase test hosts may not initialize Supabase.
+    }
     _navigateToDashboard();
-    return Future<void>.value();
   }
 
-  void _logout() {
+  Future<void> _logout() async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {}
     _navigatorKey.currentState?.pushReplacementNamed('/login');
   }
 

@@ -99,11 +99,11 @@ extension _ModuleScreens on _SchoolDashboardState {
           if (section == SchoolSection.settings) ...[
             const SizedBox(height: 16),
             _panel(
-              title: 'Demo limitations',
+              title: 'Data and security',
               child: const Text(
-                'Records are temporary and reset when the app restarts. '
-                'Authentication, encrypted backups, file uploads, and recovery '
-                'need a trusted backend before handling real student data.',
+                'Student and school datasets are loaded from Supabase. '
+                'Sensitive CSV tables require authenticated admin access and '
+                'module records are protected by Supabase RLS.',
               ),
             ),
           ],

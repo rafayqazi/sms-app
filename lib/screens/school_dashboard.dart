@@ -19,6 +19,10 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   String _moduleSearchQuery = '';
   bool _isLoadingStudents = false;
   String? _studentsLoadError;
+  String _schoolName = 'your school';
+  String _liveLabel = '';
+  List<String> _classNames = const [];
+  StreamSubscription<SchoolLiveData>? _liveSubscription;
 
   final Map<SchoolSection, List<SchoolModuleRecord>> _moduleRecords = {
     SchoolSection.fees: [
@@ -207,7 +211,154 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   @override
   void initState() {
     super.initState();
+    final store = widget.store;
+    if (store is SupabaseSchoolStore) {
+      _liveSubscription = store.updates.listen((data) {
+        if (!mounted) return;
+        _showLiveData(data);
+      });
+    }
     _loadSavedStudents();
+  }
+
+  @override
+  void dispose() {
+    _liveSubscription?.cancel();
+    super.dispose();
+  }
+
+  bool get _usesSupabase => widget.store is SupabaseSchoolStore;
+
+  void _showLiveData(SchoolLiveData data) {
+    final parents = <SchoolModuleRecord>[];
+    final seenGuardians = <String>{};
+    for (final student in data.students) {
+      final guardian = student.fatherName.trim();
+      if (guardian.isEmpty || !seenGuardians.add(guardian.toLowerCase())) {
+        continue;
+      }
+      parents.add(
+        SchoolModuleRecord(
+          title: guardian,
+          description:
+              '${student.name} · ${student.grade.isEmpty ? 'class not set' : student.grade} · ${student.fatherContact.isEmpty ? 'no contact' : student.fatherContact}',
+          status: 'Guardian',
+        ),
+      );
+      if (parents.length == 12) break;
+    }
+    if (parents.isEmpty) {
+      parents.add(
+        SchoolModuleRecord(
+          title: 'No guardian contacts in Supabase',
+          description: 'Parent names will appear from the student register.',
+          status: 'Empty',
+        ),
+      );
+    }
+
+    setState(() {
+      _students
+        ..clear()
+        ..addAll(data.students);
+      _schoolName = data.schoolName.trim().isEmpty
+          ? 'your school'
+          : data.schoolName.trim();
+      _classNames = data.classNames;
+      _liveLabel = data.realtimeConnected
+          ? 'Live · Supabase'
+          : 'Synced · Supabase';
+      _isLoadingStudents = false;
+      _studentsLoadError = null;
+      _teachers = [
+        for (final member in data.staff)
+          TeacherRecord(
+            name: member.title,
+            subject: member.status,
+            email: member.description,
+          ),
+      ];
+      _moduleRecords[SchoolSection.settings] = [
+        SchoolModuleRecord(
+          title: _schoolName,
+          description: [
+            if (data.headmaster.isNotEmpty) 'Head: ${data.headmaster}',
+            if (data.address.isNotEmpty) data.address,
+            if (data.contact.isNotEmpty) data.contact,
+          ].join(' · '),
+          status: 'Live',
+        ),
+        SchoolModuleRecord(
+          title: 'SEMIS ${data.semisCode.isEmpty ? 'not set' : data.semisCode}',
+          description: '${data.classNames.length} classes in Supabase',
+          status: 'Synced',
+        ),
+      ];
+      _moduleRecords[SchoolSection.bookBank] = [
+        for (final book in data.books)
+          SchoolModuleRecord(
+            title: book.title,
+            description: book.description,
+            status: book.status,
+          ),
+      ];
+      _moduleRecords[SchoolSection.parents] = parents;
+      _moduleRecords[SchoolSection.staff] = [
+        for (final member in data.staff)
+          SchoolModuleRecord(
+            title: member.title,
+            description: member.description,
+            status: member.status,
+          ),
+      ];
+      _moduleRecords[SchoolSection.reports] = [
+        SchoolModuleRecord(
+          title: 'Student directory',
+          description: '${data.students.length} students in Supabase',
+          status: 'Live',
+        ),
+        SchoolModuleRecord(
+          title: 'Attendance summary',
+          description: data.attendanceDate.isEmpty
+              ? 'No attendance dates stored yet'
+              : 'Latest attendance date ${data.attendanceDate}',
+          status: 'Live',
+        ),
+        SchoolModuleRecord(
+          title: 'Classes',
+          description: data.classNames.isEmpty
+              ? 'No classes stored yet'
+              : data.classNames.join(', '),
+          status: 'Live',
+        ),
+      ];
+      for (final section in [
+        SchoolSection.fees,
+        SchoolSection.exams,
+        SchoolSection.certificates,
+        SchoolSection.inventory,
+        SchoolSection.expenses,
+      ]) {
+        final key = switch (section) {
+          SchoolSection.fees => 'fees',
+          SchoolSection.exams => 'exams',
+          SchoolSection.certificates => 'certificates',
+          SchoolSection.inventory => 'inventory',
+          SchoolSection.expenses => 'expenses',
+          _ => '',
+        };
+        final records = data.moduleRecords[key] ?? const <SchoolLiveRecord>[];
+        _moduleRecords[section] = [
+          for (final record in records)
+            SchoolModuleRecord(
+              id: record.id,
+              title: record.title,
+              description: record.description,
+              status: record.status,
+            ),
+        ];
+      }
+    });
   }
 
   Future<void> _loadSavedStudents() async {
@@ -215,10 +366,16 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
       setState(() {
         _isLoadingStudents = true;
         _studentsLoadError = null;
+        if (_usesSupabase) _students.clear();
       });
     }
     try {
       final savedStudents = await widget.store.loadStudents();
+      if (_usesSupabase) {
+        final latest = (widget.store as SupabaseSchoolStore).latest;
+        if (latest != null && mounted) _showLiveData(latest);
+        return;
+      }
       if (savedStudents.isEmpty) {
         await widget.store.saveStudents(_students);
       } else {
@@ -236,6 +393,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
       setState(() {
         _isLoadingStudents = false;
         _studentsLoadError = error.toString();
+        _liveLabel = _usesSupabase ? 'Offline · Supabase' : _liveLabel;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not load student data: $error')),
@@ -243,7 +401,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     }
   }
 
-  final List<TeacherRecord> _teachers = const [
+  List<TeacherRecord> _teachers = const [
     TeacherRecord(
       name: 'Fatima Noor',
       subject: 'Mathematics',
@@ -296,7 +454,10 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     final student = await showDialog<StudentRecord>(
       context: context,
       builder: (_) =>
-          AddStudentDialog(existingStudents: _students, classOptions: const []),
+          AddStudentDialog(
+            existingStudents: _students,
+            classOptions: _classNames,
+          ),
     );
 
     if (student == null || !mounted) return;
@@ -336,6 +497,7 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     try {
       await widget.store.addStudent(savedStudent);
       if (!mounted) return;
+      if (_usesSupabase) return;
       setState(() => _students.add(savedStudent));
     } catch (error) {
       if (!mounted) return;
@@ -348,7 +510,8 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
   Future<void> _setAttendance(StudentRecord student, bool isPresent) async {
     try {
       await widget.store.saveAttendance(student.grNumber, isPresent);
-      if (mounted) setState(() => student.isPresent = isPresent);
+      if (!mounted || _usesSupabase) return;
+      setState(() => student.isPresent = isPresent);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -361,16 +524,37 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
     setState(() => _moduleSearchQuery = query);
   }
 
-  void _toggleModuleRecordStatus(
+  Future<void> _toggleModuleRecordStatus(
     SchoolSection section,
     SchoolModuleRecord record,
-  ) {
-    setState(() {
-      if (section == SchoolSection.fees) {
-        record.status = record.status == 'Due' ? 'Paid' : 'Due';
-      } else {
-        record.status = record.status == 'Available' ? 'Issued' : 'Available';
+  ) async {
+    final nextStatus = section == SchoolSection.fees
+        ? (record.status == 'Due' ? 'Paid' : 'Due')
+        : (record.status == 'Available' ? 'Issued' : 'Available');
+
+    if (widget.store is SupabaseSchoolStore &&
+        (section == SchoolSection.fees || section == SchoolSection.bookBank)) {
+      try {
+        if (section == SchoolSection.fees && record.id != 0) {
+          await (widget.store as SupabaseSchoolStore).updateModuleRecord(
+            id: record.id,
+            status: nextStatus,
+          );
+        } else {
+          setState(() => record.status = nextStatus);
+        }
+        return;
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update status: $error')),
+        );
+        return;
       }
+    }
+
+    setState(() {
+      record.status = nextStatus;
     });
   }
 
@@ -645,6 +829,39 @@ class _SchoolDashboardState extends State<SchoolDashboard> {
       ),
     );
     if (details == null || !mounted) return;
+
+    if (widget.store is SupabaseSchoolStore) {
+      final key = switch (section) {
+        SchoolSection.fees => 'fees',
+        SchoolSection.exams => 'exams',
+        SchoolSection.certificates => 'certificates',
+        SchoolSection.inventory => 'inventory',
+        SchoolSection.expenses => 'expenses',
+        _ => '',
+      };
+      if (key.isNotEmpty) {
+        try {
+          await (widget.store as SupabaseSchoolStore).addModuleRecord(
+            moduleKey: key,
+            title: details.$1,
+            description: details.$2,
+            status: section == SchoolSection.fees ? 'Paid' : 'Added',
+          );
+        } catch (error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save record: $error')),
+          );
+          return;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Record saved to Supabase.')),
+          );
+        }
+        return;
+      }
+    }
 
     setState(() {
       _moduleRecords.putIfAbsent(section, () => []);

@@ -67,13 +67,20 @@ class _LoginPageState extends State<LoginPage> {
         (_usernameController.text.trim() == 'admin' ||
             _usernameController.text.trim().toLowerCase() ==
                 'admin@school.edu.pk') &&
-        _passwordController.text == 'admin') {
+        (_passwordController.text == 'admin' ||
+            _passwordController.text == 'admin123')) {
       setState(() {
         _errorMessage = null;
         _isSigningIn = true;
       });
       try {
         await widget.onLogin();
+      } catch (error) {
+        if (mounted) {
+          setState(() {
+            _errorMessage = 'Supabase authentication failed: $error';
+          });
+        }
       } finally {
         if (mounted) setState(() => _isSigningIn = false);
       }

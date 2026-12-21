@@ -11,7 +11,8 @@ changing or verifying the relevant behavior.
 - The app is a single Dart library rooted at `lib/main.dart`. Screen files are
   included with Dart `part` directives rather than imported as independent
   libraries.
-- Student records and attendance use local SQLite on Android and iOS; web and
+- Student records and attendance use Supabase live CSV datasets in the
+  production app; local SQLite remains available for Android and iOS fallback.
   other platforms use in-memory sample data.
 - Other school modules are mostly demo UI and are not persisted.
 
